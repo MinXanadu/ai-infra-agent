@@ -1,33 +1,54 @@
-![AI Infra Agent · 从芯片与机柜到电网](assets/cover.png)
+![AI Infrastructure Research · 从芯片与机柜到电网](assets/cover.png)
 
 <div align="center">
 
 **简体中文**　 /　 [English](README.en.md)
 
-# AI 产业链研究工具
+### 为研究员和智能体设计的 AI 基础设施研究工具
 
-从一条披露追到原始证据，算清关键假设变化时，结论会在哪里翻转。
+从芯片出货到机房通电，每天追踪新证据，每周复盘关键判断。
 
-[![Verify](https://github.com/MinXanadu/ai-infra-agent/actions/workflows/verify.yml/badge.svg)](https://github.com/MinXanadu/ai-infra-agent/actions/workflows/verify.yml)
-![Python](https://img.shields.io/badge/Python-3.11–3.14-237893)
-![Offline](https://img.shields.io/badge/运行依赖-Python_标准库-07665e)
-[![MIT](https://img.shields.io/badge/License-MIT-d59b45)](LICENSE)
+[自动研究](docs/automation.md)　 ·　 [部署指南](START.md)　 ·　 [定量案例](#一座机房两道问题)　 ·　 [Agent 接入](AGENTS.md)
 
-[快速部署](#快速部署)　·　[案例拆解](#一座机房两道问题)　·　[Agent 接入](AGENTS.md)　·　[研究指南](docs/guide.md)　·　[使用边界](#使用边界)
+[![Verify](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml/badge.svg)](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml)
+![Python](https://img.shields.io/badge/Python-3.11–3.14-40526b)
+[![MIT](https://img.shields.io/badge/License-MIT-2456bf)](LICENSE)
 
 </div>
 
-AI Infra Agent 给研究员和编程 Agent 提供一套可复算的命令行工具。你提供问题、相互竞争的解释和本地证据，程序检查来源文件、单位与日期，计算情景区间，记录每一版判断，等结果出现后再回验。
+## 自动研究
 
-适合研究机柜交付、GPU 供给、显存需求和电力约束。仓库带有两个**完全虚构**的教学案例，可直接离线运行。
+**两把密钥，一份可以追溯来源的研究简报。** 配置 OpenAI 和 Tavily 后，服务定时检索 GPU、HBM、先进封装、电力和云厂商资本开支。每条判断附带原文短引、竞争解释、翻转条件和下一步核验建议。
 
-## 快速部署
+| 北京时间 | 工作内容 | 交付 |
+| --- | --- | --- |
+| 每天 08:00 | 检索最近一天的报道，过滤缺失正文或日期的结果 | 日报 |
+| 周一 09:30 | 结合近七天的本地材料与新检索，比较变化 | 周报 |
+| 季度首月 15 日 10:00 · 可选 | 回顾 90 天本地材料，补查近月信息 | 季度简报 |
 
-在 Linux 或 macOS 的普通用户终端运行。准备 Git 和 Python 3.11–3.14，无需数据库、GPU、模型密钥或常驻服务。
+使用 Linux 或 macOS、Git 和 Python 3.11–3.14。建议在新的普通用户目录中运行。
 
 ```bash
-git clone --depth 1 https://github.com/MinXanadu/ai-infra-agent.git
-cd ai-infra-agent
+git clone --depth 1 https://github.com/MinXanadu/ai-infrastructure-research.git
+cd ai-infrastructure-research
+(umask 077 && cp -n .env.example .env)
+```
+
+在 `.env` 填入 `OPENAI_API_KEY` 和 `TAVILY_API_KEY`，再启动。服务到点后会调用计费接口，首次启动若已过当天计划时间，会立即执行当天任务。
+
+```bash
+python3 -B scripts/briefing.py check && python3 -B scripts/briefing.py serve
+```
+
+打开 [本地收件箱](http://127.0.0.1:8765)，允许通知并保持页面打开。生成的 HTML、Markdown 和证据 JSON 存在 `local/reports/`。需要关掉浏览器后仍推送到其他设备，可增加一个 Discord 或通用 Webhook 地址。没有配置地址时，研究结果只送到本机。
+
+[服务器常驻与推送设置 →](docs/automation.md)　 [研究方法与使用边界 →](#使用边界)
+
+## 离线体验
+
+在仓库根目录执行，无需密钥或网络。两个教学案卷均为虚构数据，独立于在线研究。
+
+```bash
 python3 -B scripts/verify_system.py && python3 -B scripts/research_cycle.py --brief
 ```
 
@@ -37,7 +58,7 @@ python3 -B scripts/verify_system.py && python3 -B scripts/research_cycle.py --br
 
 > 在新目录拉取仓库，先读 AGENTS.md。只读验证后，解释 DEMO-LOAD 为什么要到第 84 个机柜才能达到 10 MW，再用 DEMO-POWER 说明还缺哪份验收记录。注明案卷版本、证据路径和日期。不要联网补数、写入或推送。
 
-[服务器安装与排错 →](START.md)　 [不使用 Git，下载 ZIP →](https://github.com/MinXanadu/ai-infra-agent/archive/refs/heads/main.zip)
+[服务器安装与排错 →](START.md)　 [不使用 Git，下载 ZIP →](https://github.com/MinXanadu/ai-infrastructure-research/archive/refs/heads/main.zip)
 
 ## 一座机房，两道问题
 
@@ -85,13 +106,13 @@ python3 -B scripts/forecast_review.py
 
 ## 使用边界
 
-- **资料范围**　公开版只附合成样例。真实数据、私有研究、供应商插件、账号和调度配置均未随包提供。实时检索和模型推理由接入方配置。
+- **资料范围**　仓库只附合成样例。在线简报使用新抓取材料，不会自动改写已登记案卷或预测。引文匹配仅检查文字存在，无法独立认定事实或消息来源相互独立。
 - **证据质量**　`PASS` 表示本地检查通过。来源真实性、口径和因果关系仍需人工核实。缺少结果证据时，回验保留未决状态。
 - **模型解释**　情景范围由输入假设决定，不能当作置信区间。单变量分析可能遗漏交互影响。结果仅用于研究。
 - **本地写入**　用独立副本保存自己的资料。示例账本受 Git 跟踪，写入后请勿把个人记录推回公共仓库。
 
 ---
 
-[接入手册](START.md) · [自建案卷](docs/guide.md) · [研究技能](agent/skills/ai-infrastructure-intelligence/SKILL.md) · [测试记录](https://github.com/MinXanadu/ai-infra-agent/actions) · [MIT 许可](LICENSE) © MinXanadu
+[接入手册](START.md) · [自建案卷](docs/guide.md) · [研究技能](agent/skills/ai-infrastructure-intelligence/SKILL.md) · [测试记录](https://github.com/MinXanadu/ai-infrastructure-research/actions) · [MIT 许可](LICENSE) © MinXanadu
 
 代码、文档和随附合成示例按 MIT 许可发布。自行接入的第三方资料遵循各自的授权条款。

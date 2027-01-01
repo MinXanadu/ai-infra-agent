@@ -1,0 +1,15 @@
+[Unit]
+Description=AI Infrastructure Research
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ai-infrastructure-research
+ExecStart=/usr/bin/env python3 -B scripts/briefing.py serve
+Restart=on-failure
+RestartSec=60
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

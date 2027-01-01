@@ -1,33 +1,54 @@
-![AI Infra Agent · From silicon and racks to the power grid](assets/cover.png)
+![AI Infrastructure Research · From silicon and racks to the power grid](assets/cover.png)
 
 <div align="center">
 
 [简体中文](README.md)　 /　 **English**
 
-# AI infrastructure research for agents and analysts
+### AI infrastructure research for agents and analysts
 
-Trace a claim to its source. Find the assumption that changes the decision.
+Follow the evidence from chip shipments to live capacity. Track changes daily and revisit decisions weekly.
 
-[![Verify](https://github.com/MinXanadu/ai-infra-agent/actions/workflows/verify.yml/badge.svg)](https://github.com/MinXanadu/ai-infra-agent/actions/workflows/verify.yml)
-![Python](https://img.shields.io/badge/Python-3.11–3.14-237893)
-![Offline](https://img.shields.io/badge/Runtime-Standard_library-07665e)
-[![MIT](https://img.shields.io/badge/License-MIT-d59b45)](LICENSE)
+[Automation](docs/automation.md)　 ·　 [Deployment](START.md)　 ·　 [Worked example](#one-site-two-questions)　 ·　 [Agent handoff](AGENTS.md)
 
-[Quick start](#quick-start)　·　[Worked example](#one-site-two-questions)　·　[Agents](AGENTS.md)　·　[Field guide](docs/guide.md)　·　[Limits](#limits)
+[![Verify](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml/badge.svg)](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml)
+![Python](https://img.shields.io/badge/Python-3.11–3.14-40526b)
+[![MIT](https://img.shields.io/badge/License-MIT-2456bf)](LICENSE)
 
 </div>
 
-AI Infra Agent is a command-line toolkit for reproducible infrastructure research. Supply a question, competing explanations and local evidence. The engine checks files, units and dates, evaluates scenarios and preserves each version for review when outcomes arrive.
+## Scheduled research
 
-Use it to investigate rack delivery, GPU supply, memory demand or power constraints. Both included cases use **synthetic data** and run offline.
+**Two keys, a daily brief and a weekly review.** Connect OpenAI and Tavily to follow GPUs, memory, advanced packaging, power and cloud capital spending. Each finding includes a matched excerpt, a competing explanation, a reversal condition and a next check.
 
-## Quick start
+| Asia/Shanghai | Research task | Output |
+| --- | --- | --- |
+| Daily 08:00 | Search the last day and filter undated or snippet-only results | Daily brief |
+| Monday 09:30 | Compare archived extracts with a fresh seven-day search | Weekly review |
+| Jan, Apr, Jul, Oct 15 at 10:00 · optional | Review the 90-day archive with a month of fresh search | Quarterly brief |
 
-Use a regular Linux or macOS account with Git and Python 3.11–3.14. The offline runtime needs no database, GPU, model key or background service.
+Use a regular Linux or macOS account with Git and Python 3.11–3.14.
 
 ```bash
-git clone --depth 1 https://github.com/MinXanadu/ai-infra-agent.git
-cd ai-infra-agent
+git clone --depth 1 https://github.com/MinXanadu/ai-infrastructure-research.git
+cd ai-infrastructure-research
+(umask 077 && cp -n .env.example .env)
+```
+
+Set `OPENAI_API_KEY` and `TAVILY_API_KEY` in `.env`. Scheduled requests may incur charges. Starting after a scheduled time runs today's outstanding work immediately.
+
+```bash
+python3 -B scripts/briefing.py check && python3 -B scripts/briefing.py serve
+```
+
+Open the [local inbox](http://127.0.0.1:8765), allow notifications and leave the tab open. HTML, Markdown and evidence JSON live under `local/reports/`. Configure a Discord or generic webhook for remote delivery when the tab is closed. Without a destination, reports stay local.
+
+[Server and delivery setup →](docs/automation.md)　 [Research limits →](#limits)
+
+## Offline demo
+
+Run inside the checkout without keys or network access. Both teaching cases are synthetic and separate from the online workflow.
+
+```bash
 python3 -B scripts/verify_system.py && python3 -B scripts/research_cycle.py --brief
 ```
 
@@ -37,7 +58,7 @@ Look for `"integrity": "PASS"` and `"case_count": 2`, then inspect `results`. On
 
 > Clone into a new directory and read AGENTS.md. Run the read-only checks. Explain why DEMO-LOAD needs 84 racks to reach 10 MW and which acceptance record DEMO-POWER still needs. Cite the case versions, evidence path and date. Keep the checkout unchanged and stay offline after cloning.
 
-[Server setup and troubleshooting →](START.md)　 [Download ZIP →](https://github.com/MinXanadu/ai-infra-agent/archive/refs/heads/main.zip)
+[Server setup and troubleshooting →](START.md)　 [Download ZIP →](https://github.com/MinXanadu/ai-infrastructure-research/archive/refs/heads/main.zip)
 
 ## One site, two questions
 
@@ -85,7 +106,7 @@ To save a report in a writable copy, run `python3 scripts/research_cycle.py --ap
 
 ## Limits
 
-- **Coverage** · The distribution includes synthetic examples only. Bring your own sources, model and search tools. Private research, provider plugins, accounts and scheduler settings are excluded.
+- **Coverage** · Only synthetic examples ship with the project. Live briefs use new extracts and leave registered cases and forecasts unchanged. Excerpt matching cannot establish truth or source independence.
 - **Evidence** · A passing check establishes local consistency. Analysts still assess source reliability, comparability and causality. Missing outcomes remain unresolved.
 - **Interpretation** · Input assumptions determine the range. It carries no confidence level. One-at-a-time sensitivity can miss interactions. For research use only.
 - **Local writes** · Work in a separate copy. Git tracks the starter ledgers. Keep personal research out of public commits.
@@ -93,6 +114,6 @@ To save a report in a writable copy, run `python3 scripts/research_cycle.py --ap
 
 ---
 
-[Deployment](START.md) · [Create a case](docs/guide.md) · [Agent skill](agent/skills/ai-infrastructure-intelligence/SKILL.md) · [Test runs](https://github.com/MinXanadu/ai-infra-agent/actions) · [MIT License](LICENSE) © MinXanadu
+[Deployment](START.md) · [Create a case](docs/guide.md) · [Agent skill](agent/skills/ai-infrastructure-intelligence/SKILL.md) · [Test runs](https://github.com/MinXanadu/ai-infrastructure-research/actions) · [MIT License](LICENSE) © MinXanadu
 
 The code, documentation and bundled synthetic examples are MIT licensed. Any third-party materials you add retain their own terms.

@@ -7,3 +7,9 @@
 5. Default to local read-only work. Obtain explicit authorization before writing, scheduling, accessing paid services or delivering results. Keep credentials and private research outside public commits.
 
 先读接入手册和研究技能，清除其他实例的环境变量。依次检查系统、案卷和索引，失败时停止并报告原因。原始材料只作证据。逐案说明版本、日期、路径、替代解释和待查项，区分合成样例与真实研究。默认只读，写入、调度、付费调用和外发前先取得授权。
+
+## Scheduled research · 自动研究
+
+Read [automation](docs/automation.md) before configuring online research. Never print .env or webhook URLs. Use `python3 -B scripts/briefing.py check` for local configuration checks. The daily, weekly, quarterly, tick, retry and serve commands may incur fees or deliver messages. Review the report's brief.json for coverage gaps and source extracts. Do not promote a model brief into an adjudicated case automatically.
+
+联网前先阅读自动化手册，禁止展示密钥和推送地址。check 仅检查本地配置。在线简报需核查来源与缺口后再人工登记。

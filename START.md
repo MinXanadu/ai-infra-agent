@@ -2,6 +2,10 @@
 
 [中文首页](README.md)　/　[English overview](README.en.md)　/　[Agent instructions](AGENTS.md)
 
+> **自动研究与定时推送 · Scheduled research and delivery**　[两把密钥启动 · Two-key setup](docs/automation.md)
+>
+> 以下步骤用于离线复算，独立于在线服务。The following checks work offline.
+
 ## 1　准备环境 · Environment
 
 使用普通账号和新的目录。Linux 服务器只需 Git 和 Python 3.11–3.14。使用 ZIP 时解压后进入项目目录，从第二段开始。所有命令均在项目根目录运行。若服务器默认 Python 较旧，可将下文的 python3 换成 python3.11。
@@ -9,8 +13,8 @@
 Use a new directory under a regular account. Install Git and Python 3.11–3.14. For a ZIP, extract it and start at the second block in the project root. Substitute python3.11 if the default interpreter is older.
 
 ```sh
-git clone --depth 1 https://github.com/MinXanadu/ai-infra-agent.git
-cd ai-infra-agent
+git clone --depth 1 https://github.com/MinXanadu/ai-infrastructure-research.git
+cd ai-infrastructure-research
 ```
 
 ```sh

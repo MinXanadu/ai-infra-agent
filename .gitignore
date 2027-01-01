@@ -8,3 +8,5 @@ __pycache__/
 /output/*
 /data/*
 /local/
+
+!.env.example
