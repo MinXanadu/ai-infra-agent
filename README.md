@@ -1,30 +1,31 @@
-![AI Infrastructure Research · 从芯片与机柜到电网](assets/cover.png)
+<p align="center"><a href="START.md"><img src="assets/cover.png" width="100%" alt="AI Infrastructure Research"></a></p>
 
-<div align="center">
+<h3 align="center">复制这段话，发给你的编程助手</h3>
 
-**简体中文**　 /　 [English](README.en.md)
-
-### 为研究员和智能体设计的 AI 基础设施研究工具
-
-从芯片出货到机房通电，每天追踪新证据，每周复盘关键判断。
-
-[自动研究](docs/automation.md)　 ·　 [部署指南](START.md)　 ·　 [定量案例](#一座机房两道问题)　 ·　 [Agent 接入](AGENTS.md)
-
-[![Verify](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml/badge.svg)](https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml)
-![Python](https://img.shields.io/badge/Python-3.11–3.14-40526b)
-[![MIT](https://img.shields.io/badge/License-MIT-2456bf)](LICENSE)
-
-</div>
-
-## 已经有自己的 Agent？
-
-把仓库链接交给 Hermes、个人 Agent 或自建 harness，让它读取 [AGENTS.md](AGENTS.md)。能执行命令、检索、读原文和独立审稿的宿主可以直接使用自己的工具，**无需为本项目另配密钥**。项目不扫描个人配置，也不接管宿主的推送权限。
-
-```sh
-python3 -B scripts/agent.py plan
+```text
+请从以下仓库新建本地副本，按 AGENTS.md 只读验证两个演示案卷。
+解释达到 10 MW 需要多少机柜，以及还缺什么证据才能确认通电。不要启动在线服务。
+https://github.com/MinXanadu/ai-infrastructure-research
 ```
 
-[宿主协议与零配置接入](docs/agents.md) · [独立部署与模型选择](docs/providers.md)
+<p align="center"><sub>Linux 或 macOS · Python 3.11–3.14 · 离线演示无需密钥</sub></p>
+
+<p align="center">
+  <a href="https://github.com/MinXanadu/ai-infrastructure-research/stargazers"><img src="https://img.shields.io/github/stars/MinXanadu/ai-infrastructure-research" alt="GitHub stars"></a>
+  <a href="https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml"><img src="https://github.com/MinXanadu/ai-infrastructure-research/actions/workflows/verify.yml/badge.svg" alt="Verify"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%20%E2%80%93%203.14-blue" alt="Python 3.11–3.14">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+</p>
+
+<p align="center">简体中文 | <a href="README.en.md">English</a> &nbsp; · &nbsp; <strong><a href="START.md">部署指南</a> · <a href="AGENTS.md">接入 Agent</a></strong> &nbsp; · &nbsp; <a href="#一座机房两道问题">定量案例</a> · <a href="docs/automation.md">自动研究</a></p>
+
+<p align="center">如果这个项目对你有帮助，欢迎点亮右上角的 ★ Star。</p>
+
+## AI Infrastructure Research 是什么？
+
+一座机房规划了 80 个机柜，每柜 120 kW。它能承载 10 MW 吗？如果电力公司已为它预留容量，能说它已经投运吗？
+
+这个工具把 AI 基础设施研究拆成可核对的案卷。你可以改动机柜数量，追溯每个数字的出处，等验收材料公开后再回看原来的判断。在线模式还可跟踪 GPU、HBM、先进封装和云厂商资本开支。
 
 ## 研究工作台
 
@@ -35,6 +36,47 @@ python3 -B scripts/agent.py plan
 开启在线服务后，独立审稿会核对引文、研究口径、反例和预测条件。通过后，新证据进入本机版本账本。到期预测由两次互不知晓对方结论的读数核验。没有可靠结果的预测继续待证。
 
 [自动修订、审稿与历史回验 →](docs/desk.md)
+
+## 离线体验
+
+在仓库根目录执行，无需密钥或网络。两个教学案卷均为虚构数据，独立于在线研究。
+
+```bash
+python3 -B scripts/verify_system.py && python3 -B scripts/research_cycle.py --brief
+```
+
+首条命令输出的 JSON 应包含 `"integrity": "PASS"` 和 `"case_count": 2`。随后查看 `results`。第一次出现 `changed: true` 表示尚未保存本地报告。以上两项检查只读，`-B` 会禁止生成字节码缓存。
+
+[服务器安装与排错 →](START.md)　 [不使用 Git，下载 ZIP →](https://github.com/MinXanadu/ai-infrastructure-research/archive/refs/heads/main.zip)
+
+## 一座机房，两道问题
+
+### 01　规划的 IT 负载能达到 10 MW 吗？
+
+[模拟站点记录](data/demo/site.json)给出 80 个计划机柜，每柜额定负载 120 kW。[负载案卷](data/research/cases/DEMO-LOAD.json)把机柜数量设为 60–100 个，保持单柜功率不变。
+
+| 部署情景 | 机柜 | IT 负载 | 相对 10 MW |
+| :-- | --: | --: | --: |
+| 首期 | 60 | 7.20 MW | −2.80 MW |
+| **基准** | **80** | **9.60 MW** | **−0.40 MW** |
+| 首次达标 | 84 | 10.08 MW | +0.08 MW |
+| 扩容 | 100 | 12.00 MW | +2.00 MW |
+
+模型返回 `assumption_sensitive`。10,000 ÷ 120 ≈ 83.33，机柜按整数计，所以至少需要 **84 柜**。下一步最值得核对的是最终验收数量。这里计算的是额定 IT 负载，未计入制冷，也没有测量实际用电。
+
+### 02　电力预留能证明已经投运吗？
+
+[通电案卷](data/research/cases/DEMO-POWER.json)读的是同一份记录。预留状态已填写，验收字段为空。电网工程可能延期，也可能已经通电但记录尚未公开。此时保留两种解释，请求带日期的送电验收和带载测试记录。程序不会替缺失的证据生成投运概率。
+
+## 已经有自己的 Agent？
+
+把仓库链接交给 Hermes、个人 Agent 或自建 harness，让它读取 [AGENTS.md](AGENTS.md)。能执行命令、检索、读原文和独立审稿的宿主可以直接使用自己的工具，**无需为本项目另配密钥**。项目不扫描个人配置，也不接管宿主的推送权限。
+
+```sh
+python3 -B scripts/agent.py plan
+```
+
+[宿主协议与零配置接入](docs/agents.md) · [独立部署与模型选择](docs/providers.md)
 
 ## 自动研究
 
@@ -63,41 +105,6 @@ python3 -B scripts/briefing.py check && python3 -B scripts/briefing.py serve
 打开 [本地工作台](http://127.0.0.1:8765)，允许通知并保持页面打开。生成的 HTML、Markdown 和证据 JSON 存在 `local/reports/`。需要关掉浏览器后仍推送到其他设备，可增加一个 Discord 或通用 Webhook 地址。没有配置地址时，研究结果只送到本机。
 
 [服务器常驻与推送设置 →](docs/automation.md)　 [研究方法与使用边界 →](#使用边界)
-
-## 离线体验
-
-在仓库根目录执行，无需密钥或网络。两个教学案卷均为虚构数据，独立于在线研究。
-
-```bash
-python3 -B scripts/verify_system.py && python3 -B scripts/research_cycle.py --brief
-```
-
-首条命令输出的 JSON 应包含 `"integrity": "PASS"` 和 `"case_count": 2`。随后查看 `results`。第一次出现 `changed: true` 表示尚未保存本地报告。以上两项检查只读，`-B` 会禁止生成字节码缓存。
-
-**交给 Agent**　把下面这段话和仓库地址一起发给它。
-
-> 在新目录拉取仓库，先读 AGENTS.md。只读验证后，解释 DEMO-LOAD 为什么要到第 84 个机柜才能达到 10 MW，再用 DEMO-POWER 说明还缺哪份验收记录。注明案卷版本、证据路径和日期。不要联网补数、写入或推送。
-
-[服务器安装与排错 →](START.md)　 [不使用 Git，下载 ZIP →](https://github.com/MinXanadu/ai-infrastructure-research/archive/refs/heads/main.zip)
-
-## 一座机房，两道问题
-
-### 01　规划的 IT 负载能达到 10 MW 吗？
-
-[模拟站点记录](data/demo/site.json)给出 80 个计划机柜，每柜额定负载 120 kW。[负载案卷](data/research/cases/DEMO-LOAD.json)把机柜数量设为 60–100 个，保持单柜功率不变。
-
-| 部署情景 | 机柜 | IT 负载 | 相对 10 MW |
-| :-- | --: | --: | --: |
-| 首期 | 60 | 7.20 MW | −2.80 MW |
-| **基准** | **80** | **9.60 MW** | **−0.40 MW** |
-| 首次达标 | 84 | 10.08 MW | +0.08 MW |
-| 扩容 | 100 | 12.00 MW | +2.00 MW |
-
-模型返回 `assumption_sensitive`。10,000 ÷ 120 ≈ 83.33，机柜按整数计，所以至少需要 **84 柜**。下一步最值得核对的是最终验收数量。这里计算的是额定 IT 负载，未计入制冷，也没有测量实际用电。
-
-### 02　电力预留能证明已经投运吗？
-
-[通电案卷](data/research/cases/DEMO-POWER.json)读的是同一份记录。预留状态已填写，验收字段为空。电网工程可能延期，也可能已经通电但记录尚未公开。此时保留两种解释，请求带日期的送电验收和带载测试记录。程序不会替缺失的证据生成投运概率。
 
 ## 从问题到回验
 
