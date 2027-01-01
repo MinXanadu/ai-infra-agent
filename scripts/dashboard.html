@@ -33,14 +33,33 @@ dialog section{margin-top:21px;border-top:1px solid var(--rule);padding-top:16px
 #status{color:#a33;text-align:center}#tip{position:absolute;pointer-events:none;top:0;background:#152035;color:white;padding:7px 12px;border-radius:10px;white-space:nowrap;font-size:12px;display:none}
 @media(max-width:950px){.bar{flex-wrap:wrap;padding-top:14px;gap:4px}nav{order:3;width:100%;justify-content:space-between;gap:8px;overflow:auto}nav button{white-space:nowrap;padding:12px 0}.grid{grid-template-columns:1.45fr 1fr}.card{padding:18px}.stat svg{display:none}}
 @media(max-width:740px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat strong{font-size:28px}.stat{padding:16px}.brand{font-size:15px;gap:6px}.actions{gap:6px}.intro{align-items:flex-start;flex-wrap:wrap;gap:8px}h1{font-size:29px}main{padding-top:24px}.bar,main{width:92%}nav button{font-size:13px}.plot{height:160px}.pill{font-size:12px;padding:6px 12px}.legend{gap:10px}.row strong{font-size:14px}.row{gap:8px}.row time{font-size:12px}.stat small{font-size:12px}.tabs button{padding:4px 7px}h2{font-size:17px}.breakdown{gap:9px 22px}.badge{font-size:11px}.round{padding:5px}dialog{padding:22px}}
+html{color-scheme:light}
+html.dark{color-scheme:dark;background:#090a0d}
+.dark body{background:radial-gradient(ellipse at 24% -10%,#132237 0,transparent 45%),#090a0d;color:#f6f7fa;--muted:#a8b1c0;--rule:#30343e;--blue:#79baff;min-height:100vh}
+.dark header{background:#101217ed;border-color:#272c36}
+.dark .card,.dark dialog,.dark input,.dark .ring div{background:#181b22}
+.dark .card,.dark dialog{box-shadow:inset 0 1px 0 #ffffff09,0 7px 22px #0002;border:1px solid #ffffff0d}
+.dark .stat svg{filter:brightness(1.55) saturate(.86)}
+.dark .badge,.dark .round,.dark select{background:#292e38;color:#d2d9e6}
+.dark .tabs{background:#101319}.dark .tabs .on{background:#383e4c;color:white}
+.dark .pill{background:#1a3556;color:#93c6ff}.dark .good{color:#7de2b8;background:#103a32}
+.dark .bad,.dark #status{color:#ff9e9a;background:#452329}.dark .warn{color:#ffd19b;background:#45311b}
+.dark #tip{background:#dfe9ff;color:#131825}.dark dialog::backdrop{background:#03050ba8}
+.dark .plot text{fill:#a8b1c0}.dark .plot path[stroke-dasharray]{stroke:#383d49}
+.dark .plot path[stroke="#2676f6"]{stroke:#5ba1ff}.dark .plot path[stroke="#26af8c"]{stroke:#49d6ab}
+.dark .plot stop{stop-color:#579cff}.dark .mark *,.dark .mark:before,.dark .mark:after{box-shadow:0 1px 0 #101217}
+#theme{width:34px;height:34px}#lang{min-width:32px}.dark header svg{stroke:#a3caff}
+@media(max-width:420px){.brand{font-size:14px}.bar .actions{gap:4px}#theme{width:30px;height:30px}}
+@media(max-width:360px){.brand{font-size:12px}.brand .mark{display:none}}
 </style>
-<header><div class="bar"><div class="brand"><span class="mark"><i></i></span>AI Infrastructure Research</div><nav></nav><div class="actions"><button class="round" id="lang">EN</button><button class="round" id="bell" aria-label="Notifications"></button></div></div></header>
+<header><div class="bar"><div class="brand"><span class="mark"><i></i></span>AI Infrastructure Research</div><nav></nav><div class="actions"><button class="round" id="theme"></button><button class="round" id="lang">EN</button><button class="round" id="bell" aria-label="Notifications"></button></div></div></header>
 <main><div id="status" role="status"></div><div id="intro"></div><div id="stats"></div><div id="filters"></div><div id="view"></div></main>
 <dialog><div id="detail"></div></dialog>
 <script>
 const embedded=null;
+const attachments={};
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt()+';');
-let data,tab=0,english=false,demo=Boolean(embedded),days=14,query='',filter='',seen,serial=0;
+let data,tab=0,english=false,demo=Boolean(embedded&&embedded.demo),days=14,query='',filter='',seen,serial=0;
 const t=(zh,en)=>english?en:zh;
 const titles=()=>english?['Overview','Cases','Forecasts','Review','Reports']:['研究概览','研究案卷','预测回验','独立审稿','报告库'];
 const categories=()=>english?['Compute','Memory','Network','Power','Cloud','Other']:['计算与芯片','存储与封装','网络互联','电力与冷却','云与资本开支','其他'];
@@ -52,12 +71,27 @@ const badge=x=>'<span class="badge '+(['approve','resolved','sent'].includes(x)?
 const avg=(rows,key)=>rows.length?(rows.reduce((s,x)=>s+x[key],0)/rows.length).toFixed(3):'—';
 const current=()=>[...new Map([...data.cases].sort((a,b)=>a.version-b.version).map(c=>[c.case_id,c])).values()].sort((a,b)=>b.as_of.localeCompare(a.as_of));
 function go(n,f=''){tab=n;filter=f;query='';draw();window.scrollTo(0,0)}
+const scheme=matchMedia('(prefers-color-scheme: dark)');
+let theme=document.documentElement.dataset.theme||'auto';
+try{theme=localStorage.getItem('air.theme')||theme}catch{}
+function paint(){
+ const dark=theme==='dark'||(theme==='auto'&&scheme.matches);
+ document.documentElement.classList.toggle('dark',dark);
+ const next=theme==='auto'?(dark?'light':'dark'):theme==='light'?(scheme.matches?'dark':'auto'):(scheme.matches?'auto':'light');
+ const names={auto:t('跟随系统','System'),light:t('浅色','Light'),dark:t('夜间','Dark')};
+ const button=$('#theme');
+ button.title=names[theme]+' → '+names[next];button.setAttribute('aria-label',button.title);
+ button.innerHTML=icon(theme==='auto'?'M3 4h18v13H3z M8 21h8 M12 17v4':dark?'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z':'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1');
+ button.onclick=()=>{theme=next;try{localStorage.setItem('air.theme',theme)}catch{}paint()};
+}
+scheme.addEventListener('change',paint);paint();
 function draw(){
+ paint();
  document.documentElement.lang=english?'en':'zh';
  $('#lang').textContent=english?'中':'EN';
  $('nav').innerHTML=titles().map((x,i)=>'<button data-tab="'+i+'" class="'+(tab===i?'on':'')+'">'+x+'</button>').join('');
  const scored=data.forecasts.filter(x=>x.status==='resolved'),cases=current(),rejected=data.reviews.filter(x=>x.verdict==='reject').length;
- $('#intro').innerHTML='<div class="flex intro"><div><h1>'+titles()[tab]+'</h1><p class="muted">'+esc(data.date)+'　·　'+(demo?t('合成数据演示','Synthetic data'):t('本地研究工作区','Local workspace'))+'</p></div><div class="actions">'+(embedded?'': '<button class="pill" id="switch">'+(demo?t('返回工作区','Live workspace'):t('查看演示','View demo'))+'</button>')+'<button id="export" class="pill">'+t('导出数据','Export JSON')+'</button></div></div>';
+ $('#intro').innerHTML='<div class="flex intro"><div><h1>'+titles()[tab]+'</h1><p class="muted">'+esc(data.date)+'　·　'+(demo?t('合成数据演示','Synthetic data'):(embedded?t('本地研究快照','Research snapshot'):t('本地研究工作区','Local workspace')))+'</p></div><div class="actions">'+(embedded?'': '<button class="pill" id="switch">'+(demo?t('返回工作区','Live workspace'):t('查看演示','View demo'))+'</button>')+'<button id="export" class="pill">'+t('导出数据','Export JSON')+'</button></div></div>';
  const stats=[[t('研究案卷','Active cases'),cases.length,data.cases.length+t(' 个历史版本',' total versions')],[t('Brier 分数','Brier score'),avg(scored,'brier'),t('基线 ','Baseline ')+avg(scored,'baseline_brier')+' · '+scored.length+t(' 项',' scored')],[t('独立审稿','Reviews'),data.reviews.length,rejected+t(' 次驳回',' rejected')],[t('研究报告','Reports'),data.reports.length,data.reports.filter(r=>r.kind==='weekly').length+t(' 份周报',' weekly')]];
  $('#stats').innerHTML='<div class="stats">'+stats.map(([a,b,c],i)=>'<button class="card stat" data-tab="'+(i+1)+'">'+icon(icons[i],['#216fe2','#0a9973','#8660dd','#ea8636'][i])+'<span class="muted">'+a+'</span><strong>'+b+'</strong><small>'+c+'</small></button>').join('')+'</div>';
  const types=[[],cats,['pending','awaiting_evidence','resolved','blocked'],['approve','reject'],['daily','weekly','quarterly']][tab];
@@ -69,12 +103,13 @@ function rows(n){return [[],current(),data.forecasts,[...data.reviews].sort((a,b
 function list(){items=[];$('#view').innerHTML='<div class="card">'+(tab===2?'<p class="muted">'+t('Brier 分数越低越好。仅已核实的到期预测参与计算。','Lower Brier is better. Only verified outcomes count.')+'</p>':'')+table(tab,Infinity)+'</div>'}
 function table(n,max){
  const arr=rows(n).filter(x=>!tab||((!filter||[x.category,x.status,x.verdict,x.kind].includes(filter))&&JSON.stringify(x).toLowerCase().includes(query.toLowerCase()))).slice(0,max);
+ if(!arr.length&&n===2&&!data.forecasts.length)return '<div class="empty">'+t('暂无已登记预测。<br>出现有明确指标和期限的判断后，<br>这里将显示到期情况与回验成绩。','No forecasts registered.<br>Scores appear once verified results arrive.')+'</div>';
  return arr.map(x=>{
  let title,sub,side;
  if(n===1){title=x.subject;sub=x.hypothesis;side='<span class="badge">v'+x.version+'</span>'}
  if(n===2){title=x.question;sub=x.metric+' '+x.operator+' '+x.threshold+' '+x.unit+' · '+Math.round(x.probability*100)+'% · '+x.deadline.slice(0,10);side=badge(x.status)}
  if(n===3){title=x.event;sub=x.reviewer+' · '+x.reason;side=badge(x.verdict)}
- if(n===4){title=x.title;sub=x.id.slice(0,10)+' · '+x.sources+t(' 份来源',' sources');side=badge(x.kind)}
+ if(n===4){title=x.title.split('。')[0];sub=x.id.slice(0,10)+' · '+x.sources+t(' 份来源',' sources');side=badge(x.kind)}
  return '<button class="row" data-detail="'+(items.push([n,x])-1)+'"><div><strong>'+esc(title)+'</strong><p class="line">'+esc(sub)+'</p></div>'+side+'<span class="muted">›</span></button>'
  }).join('')||'<div class="empty">'+t('暂无符合条件的记录','No matching records')+'</div>'
 }
@@ -115,7 +150,7 @@ function show(n,x){
  if(n===1)content=data.cases.filter(c=>c.case_id===x.case_id).sort((a,b)=>b.version-a.version).map(c=>'<section><small>'+esc(c.as_of)+' · v'+c.version+' · '+esc(c.change)+'</small><h3>'+esc(c.hypothesis)+'</h3>'+(c.measurement?field(t('观测值 / 门槛','Observed / target'),c.measurement.metric+' · '+c.measurement.period+' · '+c.measurement.value+' '+c.measurement.unit+' / '+(c.measurement.operator==='ge'?'≥':'≤')+c.measurement.threshold+' '+c.measurement.unit):'')+field(t('机制','Mechanism'),c.decision)+field(t('竞争解释','Alternative'),c.alternative)+field(t('翻转条件','Reversal'),c.invalidation)+field(t('下一步','Next'),c.next)+field(t('回验日期','Review date'),c.review_on)+links(c.links)+'</section>').join('');
  if(n===2)content=badge(x.status)+field(t('指标','Target'),x.metric+' '+x.operator+' '+x.threshold+' '+x.unit+' · '+(x.period||''))+field(t('概率 / 基线','Probability / baseline'),x.probability+' / '+x.baseline_probability)+field(t('截止','Deadline'),x.deadline)+field(t('实际观测','Observed'),x.actual?.value)+field('Brier / baseline',x.brier==null?'—':x.brier.toFixed(3)+' / '+x.baseline_brier.toFixed(3))+field(t('回验记录','Audit'),x.reason||x.last_check||x.rationale)+links(x.actual?.evidence||x.evidence);
  if(n===3)content=badge(x.verdict)+field(t('撰稿 / 审稿','Writer / reviewer'),x.writer+' / '+x.reviewer)+field(t('审稿意见','Reason'),x.reason)+field(t('时间','Time'),x.at)+field(t('输入指纹','Input hash'),x.input_hash);
- if(n===4)content='<p>'+esc(x.title)+'</p>'+field(t('投递','Delivery'),label(x.delivery))+field(t('覆盖缺口','Gaps'),x.gaps.join(' · ')||'—')+(demo?'':'<a href="/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">'+t('打开报告','Open report')+' ↗</a>');
+ if(n===4)content='<p>'+esc(x.title)+'</p>'+field(t('投递','Delivery'),label(x.delivery))+field(t('覆盖缺口','Gaps'),x.gaps.join(' · ')||'—')+(demo?'':'<a href="'+(attachments[x.id]||'/'+encodeURIComponent(x.id))+'" target="_blank" rel="noopener">'+t('打开报告','Open report')+' ↗</a>');
  $('#detail').innerHTML='<div class="flex"><h2>'+esc(x.subject||x.question||x.event||x.id)+'</h2><button class="round" id="close" aria-label="Close">✕</button></div>'+content;
  $('dialog').showModal();$('dialog').scrollTop=0
 }
@@ -133,7 +168,13 @@ document.addEventListener('click',e=>{
 });
 $('#bell').innerHTML=icon('M5 16h14l-1-3V9a6 6 0 0 0-12 0v4z M10 20h4');
 $('#bell').onclick=async()=>{$('#status').textContent=window.Notification?await Notification.requestPermission():'Unsupported'};
-if(embedded)$('#bell').remove();
+if(embedded){
+ $('#bell').remove();
+ for(const [id,encoded] of Object.entries(attachments)){
+  const file=new Blob([Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))],{type:'text/html;charset=utf-8'});
+  attachments[id]=URL.createObjectURL(file)
+ }
+}
 async function load(){
  let ticket=++serial;
  try{

@@ -1,6 +1,7 @@
 """Scheduled research briefs. All network access goes through configured endpoints."""
 import argparse
 import desk
+import providers
 import datetime as dt
 import email.utils
 import fcntl
@@ -30,6 +31,9 @@ TOPICS = (
 )
 FIELDS = ("finding", "mechanism", "alternative", "reversal", "next_check")
 DEFAULTS = {
+    "MODEL_PROVIDER": "openai", "REVIEW_PROVIDER": "", "JSON_MODE": "on",
+    "MODEL_API_KEY": "", "GLM_API_KEY": "", "GEMINI_API_KEY": "", "ANTHROPIC_API_KEY": "",
+    "SEARCH_PROVIDER": "tavily",
     "REVIEW_MODEL": "gpt-4.1", "REVIEW_API_KEY": "", "REVIEW_URL": "",
     "MODEL_URL": "https://api.openai.com/v1/chat/completions",
     "SEARCH_URL": "https://api.tavily.com/search",
@@ -40,17 +44,28 @@ DEFAULTS = {
 }
 
 
-def config(path):
-    cfg = DEFAULTS.copy()
+def config(path, overrides=None):
+    explicit = {}
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             key, sep, value = line.partition("=")
-            if not sep or key.strip() not in cfg:
+            if not sep or key.strip() not in DEFAULTS:
                 raise ValueError("Unknown entry in configuration")
-            cfg[key.strip()] = value.strip()
-    cfg.update({k: os.environ[k] for k in cfg if k in os.environ})
+            explicit[key.strip()] = value.strip()
+    if overrides is None:
+        explicit.update({k: os.environ[k] for k in DEFAULTS if k in os.environ})
+    else:
+        explicit.update(overrides)
+    cfg = {**DEFAULTS, **explicit}
+    providers.configure(cfg, explicit)
+    if cfg["JSON_MODE"] not in ("on", "off"):
+        raise ValueError("JSON_MODE must be on or off")
+    if not cfg["OPENAI_API_KEY"]:
+        raise ValueError("Missing model credential for " + cfg["MODEL_PROVIDER"])
+    if not cfg["TAVILY_API_KEY"]:
+        raise ValueError("Missing search credential for " + cfg["SEARCH_PROVIDER"])
     for k in ("OPENAI_API_KEY", "TAVILY_API_KEY", "MODEL", "TOPICS"):
         if not cfg[k].strip():
             raise ValueError("Missing " + k)
@@ -83,8 +98,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def post(url, payload, key=None, event=None):
+def post(url, payload, key=None, event=None, headers_extra=None):
     headers = {"Content-Type": "application/json", "User-Agent": "InfrastructureResearch/1.0"}
+    headers.update(headers_extra or {})
     if key:
         headers["Authorization"] = "Bearer " + key
     if event:
@@ -146,11 +162,11 @@ def collect(cfg, kind, now, base):
     skipped = 0
     for i, query in enumerate(topics):
         try:
-            data = post(cfg["SEARCH_URL"], {
+            data = providers.search(cfg, post, {
                 "query": query, "topic": "news", "time_range": {"daily": "day", "weekly": "week",
                 "quarterly": "month"}[kind], "include_raw_content": True,
                 "include_published_date": True, "max_results": 3,
-            }, cfg["TAVILY_API_KEY"])
+            })
             rows = data["results"]
             if not isinstance(rows, list):
                 raise ValueError("Invalid search results")
@@ -158,7 +174,7 @@ def collect(cfg, kind, now, base):
             gaps.append("Search failed #" + str(i + 1))
             continue
         accepted = 0
-        for row in rows[:3]:
+        for row in rows[:12 if "_host" in cfg else 3]:
             url = clean(row.get("url")).split("#")[0]
             body = clean(row.get("raw_content"))
             date = day_of(row.get("published_date"), now.tzinfo)
@@ -204,12 +220,7 @@ Write in """ + ("Simplified Chinese" if cfg["LANGUAGE"] == "zh" else "English") 
     instructions += desk.WRITER
     context = {"prior": prior, "period": report["id"], "coverage_gaps": report["gaps"],
                "sources": [dict(id=i, **s) for i, s in enumerate(report["sources"], 1)]}
-    result = post(cfg["MODEL_URL"], {"model": cfg["MODEL"],
-        "response_format": {"type": "json_object"},
-        "messages": [{"role": "system", "content": instructions},
-                     {"role": "user", "content": json.dumps(context, ensure_ascii=False)}]},
-        cfg["OPENAI_API_KEY"])
-    findings = json.loads(result["choices"][0]["message"]["content"])["findings"]
+    findings = providers.complete(cfg, post, instructions, context)["findings"]
     if not isinstance(findings, list) or not 1 <= len(findings) <= 3:
         raise ValueError("No supported findings")
     for f in findings:
@@ -243,18 +254,34 @@ def render(report):
         "Observation", "Mechanism", "Alternative", "Reversal", "Next check")
     title = ({"daily": "产业日报", "weekly": "产业周报", "quarterly": "季度研究"}[report["kind"]]
              if zh else report["kind"].title() + " research") + " · " + report["id"][:10]
-    notice = ("模型辅助研究 · 引文经过文本匹配，结论待复核" if zh else
+    notice = ("模型辅助研究 · 原文短引已匹配，结论仍需自行核实" if zh else
               "Model-assisted research · Quotes matched to extracts. Review conclusions independently.")
     esc = html.escape
-    md = ["# " + title, notice]
+    day = dt.date.fromisoformat(report["id"][:10])
+    span = str(day - dt.timedelta(days=DAYS[report["kind"]])) + " → " + str(day)
+    summary = span + " · " + report.get("model", "") + " · " + str(len(report["sources"])) + (" 份公开资料" if zh else " sources")
+    md = ["# " + title, summary, notice]
     page = ['<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">',
             f'<title>{title}</title><style>body{{max-width:760px;margin:6vh auto;padding:0 6%;font:17px/1.7 system-ui;'
             'color:#202124;overflow-wrap:anywhere}small,b,a{color:#2357ba}h1{font-size:2.3em;letter-spacing:-.04em}'
             'section{margin:2em 0;border-top:1px solid #ddd}blockquote{color:#566271;margin-left:0;font-size:.9em}'
             '</style><small>AI INFRASTRUCTURE RESEARCH</small>', f'<h1>{title}</h1><p>{notice}</p>']
-    for f in report["findings"]:
-        page.append("<section>")
+    page.insert(-2, """<style>
+    body{max-width:800px;padding:0 5% 60px;font:16px/1.85 system-ui,-apple-system,sans-serif;background:#f5f6fa;color:#191d26}
+    h1{font-size:clamp(27px,4vw,43px);line-height:1.2;margin:15px 0}small{font-weight:650;letter-spacing:.12em}
+    section{background:white;padding:clamp(18px,4vw,38px);border:1px solid #e6eaf2;border-radius:24px;margin:26px 0}
+    h2{font-size:21px;letter-spacing:-.03em;margin-top:10px}a{text-decoration:none}
+    blockquote{margin:6px 0;border-left:2px solid #729cf7;padding-left:12px;line-height:1.45}
+    @media(prefers-color-scheme:dark){body{color:#eaeef6;background:#090b10}section{background:#171b24;border-color:#2a3240}
+    small,b,a{color:#86baff}blockquote{color:#aebbd4}}
+    @media print{body{background:white;margin:0;padding:0}section{break-inside:avoid}}
+    </style>""")
+    page.append("<p>" + esc(summary) + "</p>")
+    for idx, f in enumerate(report["findings"], 1):
+        subject = esc(f.get("subject", ""))
+        page.append(f"<section><small>{idx:02}　/　v{f.get('version', 1)}</small><h2>{subject}</h2>")
+        md.append("## " + str(idx) + "　" + subject.replace("[","［"))
         for label, key in zip(labels, FIELDS):
             safe = esc(f[key])
             md.append(f"**{label}**　" + re.sub(r"([*_`\[\]\\])", r"\\\1", safe))
@@ -375,7 +402,7 @@ def tick(cfg, base, mode, now):
                 produce(cfg, base, kind, now)
             except Exception as e:
                 errors.append(kind + ": " + (str(e) if type(e) in (ValueError, RuntimeError) else type(e).__name__))
-        for p in ([] if mode == "backtest" else sorted(base.glob("????-??-??-*/pending.json"))):
+        for p in ([] if mode == "backtest" or "_host" in cfg else sorted(base.glob("????-??-??-*/pending.json"))):
             try:
                 if (p.parent / "sent.json").exists():
                     p.unlink()
@@ -400,7 +427,7 @@ def main():
         return 0
     cfg = config(args.config)
     if args.mode == "check":
-        print("Configuration valid (local only). Push:", "webhook" if cfg["PUSH_URL"] else "local inbox")
+        print("Configuration valid (local only).", cfg["MODEL_PROVIDER"], cfg["SEARCH_PROVIDER"], "Push:", "webhook" if cfg["PUSH_URL"] else "local inbox")
         return 0
     if args.mode == "serve" and cfg["INBOX"] == "on":
         from inbox import server

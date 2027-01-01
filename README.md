@@ -16,11 +16,21 @@
 
 </div>
 
+## 已经有自己的 Agent？
+
+把仓库链接交给 Hermes、个人 Agent 或自建 harness，让它读取 [AGENTS.md](AGENTS.md)。能执行命令、检索、读原文和独立审稿的宿主可以直接使用自己的工具，**无需为本项目另配密钥**。项目不扫描个人配置，也不接管宿主的推送权限。
+
+```sh
+python3 -B scripts/agent.py plan
+```
+
+[宿主协议与零配置接入](docs/agents.md) · [独立部署与模型选择](docs/providers.md)
+
 ## 研究工作台
 
 ![研究概览 · 合成演示数据](assets/dashboard.png)
 
-**无需密钥即可体验。** 在项目根目录运行 `python3 -B scripts/briefing.py inbox`，打开 [本地工作台](http://127.0.0.1:8765) 并选择「查看演示」。切换 7、14、30 天的研究活动，点开案卷对比旧判断，或按回验状态筛选预测。演示资料与实际研究分开。
+**无需密钥即可体验。** 在项目根目录运行 `python3 -B scripts/briefing.py inbox`，打开 [本地工作台](http://127.0.0.1:8765) 并选择「查看演示」。点顶部外观按钮切换夜间、浅色和跟随系统。切换 7、14、30 天的研究活动，点开案卷对比旧判断，或按回验状态筛选预测。演示资料与实际研究分开。
 
 开启在线服务后，独立审稿会核对引文、研究口径、反例和预测条件。通过后，新证据进入本机版本账本。到期预测由两次互不知晓对方结论的读数核验。没有可靠结果的预测继续待证。
 
@@ -28,7 +38,7 @@
 
 ## 自动研究
 
-**两把密钥，一份可以追溯来源的研究简报。** 配置 OpenAI 和 Tavily 后，服务定时检索 GPU、HBM、先进封装、电力和云厂商资本开支。每条判断附带原文短引、竞争解释、翻转条件和下一步核验建议。
+**模型和搜索服务可独立选择。** 独立部署支持 OpenAI、Anthropic、Gemini、Z.AI 及自定义兼容接口，可搭配 Tavily 或 Z.AI 搜索。服务定时检索 GPU、HBM、先进封装、电力和云厂商资本开支。每条判断附带原文短引、竞争解释、翻转条件和下一步核验建议。
 
 | 北京时间 | 工作内容 | 交付 |
 | --- | --- | --- |
@@ -44,7 +54,7 @@ cd ai-infrastructure-research
 (umask 077 && cp -n .env.example .env)
 ```
 
-在 `.env` 填入 `OPENAI_API_KEY` 和 `TAVILY_API_KEY`，再启动。服务到点后会调用计费接口，首次启动若已过当天计划时间，会立即执行当天任务。
+以下为默认配置示例，其他供应商见[配置表](docs/providers.md)。在 `.env` 填入 `OPENAI_API_KEY` 和 `TAVILY_API_KEY`，再启动。服务到点后会调用计费接口，首次启动若已过当天计划时间，会立即执行当天任务。
 
 ```bash
 python3 -B scripts/briefing.py check && python3 -B scripts/briefing.py serve

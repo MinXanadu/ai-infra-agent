@@ -1,5 +1,7 @@
 # 研究工作台 · Research dashboard
 
+[已有 Agent / Host mode](agents.md) · [自定义供应商 / Provider selection](providers.md)
+
 [首页](../README.md) · [English](../README.en.md) · [服务配置 / Service settings](automation.md)
 
 ## 1　离线体验 · Offline tour
@@ -22,7 +24,7 @@ Choose **EN**, then **View demo**. All example companies, numbers, predictions a
 
 按[配置手册](automation.md)填入模型和搜索密钥。停止上面的独立 inbox 后运行 serve。该命令使用独立目录 local/reports/desk，首次运行从空白账本开始。使用 --directory 时，desk 位于指定报告目录之下。
 
-Configure the two keys, stop the standalone inbox and run the service. Its desk starts empty. The checkout's teaching cases and other repositories are never scanned for history.
+Configure the selected providers, stop the standalone inbox and run the service. Its desk starts empty. The checkout's teaching cases and other repositories are never scanned for history.
 
 ```sh
 python3 -B scripts/briefing.py check
@@ -74,3 +76,13 @@ python3 -B scripts/import_history.py --source /path/to/own-workspace --bindings 
 导入本身离线，保留原时间与来源见证，仅复制所选预测和已有结果。缺少可验证的截止前原版、存在冲突、已被修改的账本会被拒绝。之后的在线回验会将预测对象、期间、指标和单位发送给配置的搜索与模型服务。不能授权时请勿导入。
 
 Migration is offline and preserves the original registration witness. No historical scores are fabricated. A missing or late witness, altered ledger or conflicting mapping blocks import. Once imported, the subject, period, metric and unit may be sent to configured providers by later online checks.
+
+## 5　夜间模式与离线快照 · Appearance and offline export
+
+顶部外观按钮切换跟随系统、夜间和浅色模式，偏好保存在浏览器本机。独立报告页跟随系统。Use the top appearance control to cycle through system, dark and light modes. The browser retains the preference. Individual report pages use the system theme.
+
+```sh
+python3 -B scripts/export_dashboard.py local/dashboard.html --theme dark
+```
+
+将面板、审稿摘要和报告正文嵌入一份本地 HTML，文件名已存在时拒绝覆盖。快照可离线使用，来源链接需要联网。导出内容可能包含敏感研究，请不要提交或公开。This creates a private self-contained HTML snapshot including reports. Use a fresh filename. External citations require a connection. Never commit a live export.

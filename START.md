@@ -1,5 +1,7 @@
 # 服务器与 Agent 部署 · Server and agent setup
 
+[已有 Agent / Host mode](docs/agents.md) · [自定义供应商 / Provider selection](docs/providers.md)
+
 [中文首页](README.md)　/　[English overview](README.en.md)　/　[Agent instructions](AGENTS.md)
 
 > **自动研究与定时推送 · Scheduled research and delivery**　[两把密钥启动 · Two-key setup](docs/automation.md)

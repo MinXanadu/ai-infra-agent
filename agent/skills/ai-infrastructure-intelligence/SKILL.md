@@ -5,7 +5,7 @@ description: Analyze AI infrastructure supply, capacity and commissioning with l
 
 # Infrastructure case review · 产业链研究
 
-Work from the project root. Follow AGENTS.md and START.md for checks.
+Work from the project root. For an existing host, read docs/agents.md and run `python3 -B scripts/agent.py plan`. Reuse host tools and respond to each air/1 request. No .env, credential extraction or delivery. Run the reviewer in a fresh session. If a capability is missing, state it and leave the draft pending. Follow AGENTS.md and START.md for checks.
 
 1. Define the decision, entity, time period and measurement unit. Distinguish orders, shipments, installation, energized capacity and utilized capacity.
 2. Open the evidence and check its availability date. Cite the exact field or passage. Label reported figures, derived quantities, estimates and scenarios separately.

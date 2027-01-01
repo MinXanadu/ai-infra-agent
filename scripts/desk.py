@@ -1,5 +1,6 @@
 """Reviewed, evidence-bound automation. Never imports the checkout's demo portfolio."""
 import datetime as dt
+import providers
 import hashlib
 import json
 import operator
@@ -61,13 +62,7 @@ def put(root, path, obj):
 
 
 def ask(cfg, post, instructions, data, reviewer=True):
-    key = (cfg.get("REVIEW_API_KEY") if reviewer else "") or cfg["OPENAI_API_KEY"]
-    url = (cfg.get("REVIEW_URL") if reviewer else "") or cfg["MODEL_URL"]
-    model = cfg["REVIEW_MODEL"] if reviewer else cfg["MODEL"]
-    response = post(url, {"model": model, "response_format": {"type": "json_object"},
-        "messages": [{"role": "system", "content": instructions},
-                     {"role": "user", "content": json.dumps(data, ensure_ascii=False)}]}, key)
-    return json.loads(response["choices"][0]["message"]["content"])
+    return providers.complete(cfg, post, instructions, data, reviewer)
 
 
 def text_field(row, field, limit=200):
@@ -271,9 +266,8 @@ def scores(root, now):
 def outcome(root, cfg, p, post, now, parse_day):
     key = p["prediction_id"]
     query = " ".join(p[k] for k in ("entity", "period", "metric", "unit")) + " actual results"
-    data = post(cfg["SEARCH_URL"], {"query": query, "include_domains": [p["domain"]],
-        "include_raw_content": True, "include_published_date": True, "max_results": 5},
-        cfg["TAVILY_API_KEY"])
+    data = providers.search(cfg, post, {"query": query, "include_domains": [p["domain"]],
+        "include_raw_content": True, "include_published_date": True, "max_results": 5})
     sources = []
     for row in data["results"][:5]:
         u = urlsplit(row["url"])

@@ -16,11 +16,21 @@ Follow the evidence from chip shipments to live capacity. Track changes daily an
 
 </div>
 
+## Already have an agent?
+
+Give Hermes, your personal agent or a custom harness the repository URL and [AGENTS.md](AGENTS.md). A host with shell access, search, page reading and isolated review can reuse its tools **without configuring project credentials**. The project never scans private profiles or inherits delivery routes in host mode.
+
+```sh
+python3 -B scripts/agent.py plan
+```
+
+[Host protocol](docs/agents.md) · [Standalone provider guide](docs/providers.md)
+
 ## Research dashboard
 
 ![Research dashboard with synthetic data](assets/dashboard.png)
 
-**Explore without API keys.** Run `python3 -B scripts/briefing.py inbox`, open the [local dashboard](http://127.0.0.1:8765), switch to English and choose **View demo**. Compare versions, filter forecasts by status and inspect reviews. The demo stays separate from local research.
+**Explore without API keys.** Run `python3 -B scripts/briefing.py inbox`, open the [local dashboard](http://127.0.0.1:8765), switch to English and choose **View demo**. Choose dark, light or system appearance. Compare versions, filter forecasts by status and inspect reviews. The demo stays separate from local research.
 
 Online, a second model session checks citations, scope, competing explanations and forecast terms. Approved new evidence updates the local portfolio. Two independent readings of issuer results must agree before scoring a due prediction.
 
@@ -28,7 +38,7 @@ Online, a second model session checks citations, scope, competing explanations a
 
 ## Scheduled research
 
-**Two keys, a daily brief and a weekly review.** Connect OpenAI and Tavily to follow GPUs, memory, advanced packaging, power and cloud capital spending. Each finding includes a matched excerpt, a competing explanation, a reversal condition and a next check.
+**Choose the model and search independently.** Use OpenAI, Anthropic, Gemini, Z.AI or a compatible endpoint with Tavily or Z.AI search to follow GPUs, memory, advanced packaging, power and cloud capital spending. Each finding includes a matched excerpt, a competing explanation, a reversal condition and a next check.
 
 | Asia/Shanghai | Research task | Output |
 | --- | --- | --- |
@@ -44,7 +54,7 @@ cd ai-infrastructure-research
 (umask 077 && cp -n .env.example .env)
 ```
 
-Set `OPENAI_API_KEY` and `TAVILY_API_KEY` in `.env`. Scheduled requests may incur charges. Starting after a scheduled time runs today's outstanding work immediately.
+For the default setup, set `OPENAI_API_KEY` and `TAVILY_API_KEY` in `.env`. Scheduled requests may incur charges. Starting after a scheduled time runs today's outstanding work immediately.
 
 ```bash
 python3 -B scripts/briefing.py check && python3 -B scripts/briefing.py serve

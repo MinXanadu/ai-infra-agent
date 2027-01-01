@@ -1,10 +1,12 @@
 # 自动研究与投递 · Scheduled research and delivery
 
+[已有 Agent / Host mode](agents.md) · [自定义供应商 / Provider selection](providers.md)
+
 [中文](../README.md) · [English](../README.en.md) · [离线安装 / Offline](../START.md) · [示例配置 / Settings](../.env.example)
 
 ## 01　启动 · Start
 
-从仓库根目录执行。Linux / macOS，Python 3.11–3.14，系统需有时区数据库。无需安装 Python 包。首次复制后，在本地编辑器中填入两把密钥，避免将密钥放进命令历史。使用独立账号，避免在多人共享主机上直接开放本地收件箱。
+从仓库根目录执行。Linux / macOS，Python 3.11–3.14，系统需有时区数据库。无需安装 Python 包。首次复制后，在本地编辑器中填入所选服务的凭据，避免将密钥放进命令历史。使用独立账号，避免在多人共享主机上直接开放本地收件箱。
 
 Run in the checkout on Linux or macOS with Python 3.11–3.14 and system time zone data. No runtime packages required. Create the file once, then edit it locally. Keep secrets out of terminal history. Use a dedicated account and avoid exposing the inbox on shared hosts.
 
@@ -52,7 +54,7 @@ python3 -B scripts/briefing.py serve
 
 将仓库克隆到 ~/ai-infrastructure-research，先完成上方配置并停止前台 serve。部署模板使用用户级 systemd。若 Python 不在服务默认 PATH，请在模板中填写 Python 绝对路径。
 
-Clone to ~/ai-infrastructure-research and configure the keys. Stop the foreground process before installing this user service. Use an absolute Python executable path if needed.
+Clone to ~/ai-infrastructure-research and configure the chosen providers. Stop the foreground process before installing this user service. Use an absolute Python executable path if needed.
 
 ```sh
 mkdir -p ~/.config/systemd/user
