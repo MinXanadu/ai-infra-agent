@@ -1,37 +1,12 @@
 """Loopback-only report inbox. Exposes HTML views and report IDs only."""
 import json
+from pathlib import Path
+import desk
+from example import sample
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width">
-<title>Research Inbox</title>
-<style>body{font:17px/1.65 system-ui;max-width:680px;margin:10vh auto;padding:0 6%}
-a{display:block;text-decoration:none;color:#254ebe;padding:14px 0;border-bottom:1px solid #ddd}
-h1{font-size:44px;letter-spacing:-2px;margin:8px 0}small{color:#707580}
-button{border:0;border-radius:24px;background:#1263de;color:white;padding:12px 18px}</style>
-<small>AI INFRASTRUCTURE RESEARCH</small><h1>Research Inbox</h1>
-<button id=notify>开启通知 · Enable notifications</button><main></main>
-<script>
-const button=document.getElementById('notify');
-button.onclick=async()=>{button.textContent=window.Notification?await Notification.requestPermission():'Unsupported'};
-let seen;
-async function poll(){
- const rows=await (await fetch('/index')).json();
- const list=document.querySelector('main');
- list.textContent=rows.length?'':'暂无报告 · No reports yet';
- for(const [id,alert] of rows){
-   const link=document.createElement('a');link.href='/'+id;link.textContent=id;list.append(link);
-   if(seen && !seen.has(id) && alert && window.Notification && Notification.permission==='granted'){
-     const n=new Notification('AI Infrastructure Research',{body:id,tag:id});
-     n.onclick=()=>window.open(link.href);
-   }
- }
- seen=new Set(rows.map(r=>r[0]));
-}
-poll();setInterval(poll,30000);
-</script>"""
-
-
+PAGE = Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8")
 def server(base, port=8765):
     class Inbox(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -41,6 +16,12 @@ def server(base, port=8765):
             mime = "text/html"
             if self.path == "/":
                 data = PAGE
+            elif self.path in ("/api/dashboard", "/api/demo"):
+                mime = "application/json"
+                try:
+                    data = json.dumps(sample() if self.path == "/api/demo" else desk.dashboard(base), allow_nan=False)
+                except Exception:
+                    return self.send_error(503, "Cannot verify research ledger")
             elif self.path == "/index":
                 data = json.dumps([(p.parent.name, json.loads(p.read_text())["notify"])
                                    for p in sorted(base.glob("????-??-??-*/brief.json"), reverse=True)])

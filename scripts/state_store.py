@@ -246,7 +246,7 @@ class StateStore:
 
     def _version_log(self, touched: list[Path], snap: Path) -> None:
         """Append versioned publish-log rows + refresh manifest hashes."""
-        now = _now().isoformat()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         pubs_path = self.state / "publish-log.jsonl"
         pubs = self.read_jsonl("publish-log.jsonl") if pubs_path.is_file() else []
         latest_v: dict[str, int] = {}

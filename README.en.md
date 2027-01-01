@@ -16,6 +16,16 @@ Follow the evidence from chip shipments to live capacity. Track changes daily an
 
 </div>
 
+## Research dashboard
+
+![Research dashboard with synthetic data](assets/dashboard.png)
+
+**Explore without API keys.** Run `python3 -B scripts/briefing.py inbox`, open the [local dashboard](http://127.0.0.1:8765), switch to English and choose **View demo**. Compare versions, filter forecasts by status and inspect reviews. The demo stays separate from local research.
+
+Online, a second model session checks citations, scope, competing explanations and forecast terms. Approved new evidence updates the local portfolio. Two independent readings of issuer results must agree before scoring a due prediction.
+
+[Case revisions, independent review and backtesting →](docs/desk.md)
+
 ## Scheduled research
 
 **Two keys, a daily brief and a weekly review.** Connect OpenAI and Tavily to follow GPUs, memory, advanced packaging, power and cloud capital spending. Each finding includes a matched excerpt, a competing explanation, a reversal condition and a next check.
@@ -106,7 +116,7 @@ To save a report in a writable copy, run `python3 scripts/research_cycle.py --ap
 
 ## Limits
 
-- **Coverage** · Only synthetic examples ship with the project. Live briefs use new extracts and leave registered cases and forecasts unchanged. Excerpt matching cannot establish truth or source independence.
+- **Coverage** · Only synthetic examples ship with the project. Live briefs use new extracts and maintain their own portfolio under local/reports/desk, separate from manual workspaces. Excerpt matching cannot establish truth or source independence.
 - **Evidence** · A passing check establishes local consistency. Analysts still assess source reliability, comparability and causality. Missing outcomes remain unresolved.
 - **Interpretation** · Input assumptions determine the range. It carries no confidence level. One-at-a-time sensitivity can miss interactions. For research use only.
 - **Local writes** · Work in a separate copy. Git tracks the starter ledgers. Keep personal research out of public commits.

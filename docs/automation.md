@@ -36,9 +36,9 @@ python3 -B scripts/briefing.py check
 python3 -B scripts/briefing.py serve
 ```
 
-**费用与数据**　check 只校验配置格式。serve 每五分钟检查一次，当日过点会立即运行，停机期间跨日的任务不补跑。每次尝试默认最多四个搜索请求和一个模型请求。失败后间隔一小时，自动模式每个日期、每类任务最多尝试三次。手动命令可绕过尝试次数限制。搜索商收到主题，模型服务收到候选标题、日期、URL 和正文片段。授权接收端只收到简报。原始证据 JSON 请保留在私有目录。
+**费用与数据**　check 只校验配置格式。serve 每五分钟检查一次，当日过点会立即运行，停机期间跨日的任务不补跑。每次尝试默认最多四个搜索请求和两次模型调用（撰稿、审稿）。另每天最多核验两项到期预测，每项最多一次检索与两次模型读数。失败后间隔一小时，自动模式每个日期、每类任务最多尝试三次。手动命令可绕过尝试次数限制。搜索商收到主题或待核指标，撰稿和审稿模型会收到来源片段、近期自动案卷摘要或回验所需的指标信息。授权接收端只收到简报。原始证据 JSON 请保留在私有目录。
 
-**Costs and data** · Check validates local configuration only. Serve checks every five minutes and runs outstanding jobs for today, without backfilling prior dates. Each attempt defaults to up to four searches and one model request. Serve waits an hour on errors. Automatic generation is limited to three attempts per date and report type. Manual runs bypass this cap. Search receives topics. The model receives dated extracts, URLs and titles. Only the brief goes to a configured receiver. Keep the evidence JSON private.
+**Costs and data** · Check validates local configuration only. Serve checks every five minutes and runs outstanding jobs for today, without backfilling prior dates. Each attempt defaults to up to four searches and two model requests (writer and reviewer). Up to two due forecasts per day add one search and at most two readings each. Serve waits an hour on errors. Automatic generation is limited to three attempts per date and report type. Manual runs bypass this cap. Search receives topics or forecast queries. Model providers receive source extracts and recent case summaries or outcome metrics. Only the brief goes to a configured receiver. Keep the evidence JSON private.
 
 ## 02　查看和推送 · Delivery
 
@@ -70,6 +70,7 @@ Running after logout requires user lingering on the host. Use the journal comman
 
 | 命令后缀 / Mode for python3 -B scripts/briefing.py | 行为 / Action |
 | --- | --- |
+| backtest | 仅检查到期预测，不投递 / due forecasts only, no delivery |
 | check | 仅校验本地配置 / validate settings offline |
 | daily / weekly / quarterly | 当日手动生成，可能同时投递积压报告 / generate once today and drain pending deliveries |
 | tick | 检查今天到期任务并投递 / one scheduler pass and delivery |
@@ -80,6 +81,6 @@ Running after logout requires user lingering on the host. Use the journal comman
 
 Each date and report type gets one completed folder. Inspect brief.json for queries, collection times, publication dates, source URLs, the first 2,400 normalized characters per extract, hashes, citations and coverage gaps. The first successful version wins. Pending deliveries stay bound to the original destination.
 
-**研究边界**　搜索每个主题最多三条候选。周报和季报另抽取最多十二份历史材料，季度新检索只覆盖近月。日期缺失、正文过短、无可用引文时可能无法生成。摘要不代替正文。没有合格材料或引文核验失败时停止发布并记录错误，部分主题失败时标注缺口。模型可误解真实引文。自动简报不改写研究案卷、预测和回验账本，正式修订请按[研究手册](guide.md)复核。
+**研究边界**　搜索每个主题最多三条候选。周报和季报另抽取最多十二份历史材料，季度新检索只覆盖近月。日期缺失、正文过短、无可用引文时可能无法生成。摘要不代替正文。没有合格材料或引文核验失败时停止发布并记录错误，部分主题失败时标注缺口。模型可误解真实引文。自动修订与回验只写入[独立工作台](desk.md)。手工案卷请按[研究手册](guide.md)复核。
 
-**Scope** · Each search yields up to three candidates per topic. Weekly and quarterly briefs can add up to twelve archived extracts. Quarterly fresh search covers one month. Missing dates, short bodies or unsupported quotes can prevent publication. Partial coverage is flagged. Models can misinterpret real quotations. Automated summaries never overwrite registered cases, forecasts or reviews. See the [field guide](guide.md) for adjudication.
+**Scope** · Each search yields up to three candidates per topic. Weekly and quarterly briefs can add up to twelve archived extracts. Quarterly fresh search covers one month. Missing dates, short bodies or unsupported quotes can prevent publication. Partial coverage is flagged. Models can misinterpret real quotations. Reviewed updates use a [dedicated portfolio](desk.md), separate from manual files. See the [field guide](guide.md) for adjudication.

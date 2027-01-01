@@ -60,10 +60,22 @@ def local(tmp_path, monkeypatch):
                 assert self.headers["Authorization"] == "Bearer model-test"
                 assert req["response_format"]["type"] == "json_object"
                 assert "search-test" not in str(req)
-                item = dict(finding="验收完成 <script>", mechanism="可用容量增加",
+                item = dict(category="power", subject="Demo grid", change="Initial", finding="验收完成 <script>", mechanism="可用容量增加",
                             alternative="分期交付", reversal="验收记录撤回", next_check="复核计量表",
                             priority="high", citations=[dict(source=i, quote=flags["quote"]) for i in (1, 2)])
-                reply = {"choices": [{"message": {"content": json.dumps({"findings": [item]})}}]}
+                response = {"findings": [item]}
+                item["measurement"] = flags.get("measurement")
+                if flags.get("forecast"):
+                    item["forecast"] = flags["forecast"]
+                if req["messages"][0]["content"].startswith("You are a separate"):
+                    response = {"verdict":flags.get("verdict","approve"), "reason":"Reviewed excerpts",
+                                "checks":dict(evidence=True, scope=True, countercase=True, forecast=True)}
+                if req["messages"][0]["content"].startswith("Independently extract"):
+                    assert "probability" not in req["messages"][1]["content"]
+                    assert "threshold" not in req["messages"][1]["content"]
+                    response = dict(status="observed", value=flags.get(req["model"], 84),
+                                    source=1, quote=flags["body"])
+                reply = {"choices": [{"message": {"content": json.dumps(response)}}]}
             else:
                 assert self.path == "/push"
                 assert not self.headers.get("Authorization")
@@ -92,11 +104,11 @@ def test_monday_and_inbox(local):
     assert b.tick(cfg, base, "tick", NOW.replace(hour=7)) == 0
     assert not calls
     assert b.tick(cfg, base, "tick", NOW.replace(hour=8)) == 0
-    assert [x[0] for x in calls] == ["/search", "/model", "/push"]
+    assert [x[0] for x in calls] == ["/search", "/model", "/model", "/push"]
     assert b.tick(cfg, base, "tick", NOW) == 0
     assert b.tick(cfg, base, "tick", NOW) == 0
-    assert len(calls) == 6
-    assert calls[3][1]["time_range"] == "week"
+    assert len(calls) == 8
+    assert calls[4][1]["time_range"] == "week"
     assert calls[-1][1]["id"] == "2026-06-15-weekly"
     report = json.loads((base / "2026-06-15-weekly/brief.json").read_text())
     assert report["history"] == ["2026-06-15-daily"]
@@ -120,7 +132,7 @@ def test_retry_without_research(local):
     assert b.tick(cfg, base, "retry", NOW) == 0
     assert list(base.glob("*/sent.json"))
     assert calls[-1][2]["Idempotency-Key"] == calls[-2][2]["Idempotency-Key"]
-    assert [r[0] for r in calls] == ["/search", "/model", "/push", "/push"]
+    assert [r[0] for r in calls] == ["/search", "/model", "/model", "/push", "/push"]
 
 
 @pytest.mark.parametrize("change", [{"quote": "This quotation was fabricated."},
@@ -204,3 +216,128 @@ def test_background_service(local):
     finally:
         process.terminate()
         process.communicate(timeout=5)
+
+
+def test_rejection_blocks_everything(local):
+    cfg, base, calls, flags, _ = local
+    flags["verdict"] = "reject"
+    assert b.tick(cfg, base, "daily", NOW) == 1
+    assert list(base.glob("desk/reviews/*.json"))
+    assert not list(base.rglob("brief.json")) and not list(base.rglob("cases/*.json"))
+    assert calls[2][1]["model"] != calls[1][1]["model"]
+    assert not any(c[0] == "/push" for c in calls)
+
+
+def test_automatic_revision(local):
+    cfg, base, calls, flags, _ = local
+    assert b.tick(cfg, base, "daily", NOW) == 0
+    flags["body"] += " Additional confirmed phase."
+    flags["date"] = "2026-06-16"
+    assert b.tick(cfg, base, "daily", NOW + dt.timedelta(days=1)) == 0
+    assert b.tick(cfg, base, "weekly", NOW + dt.timedelta(days=1)) == 0
+    versions = sorted(base.glob("desk/data/research/versions/*/*.json"))
+    assert len(versions) == 2
+    assert b.desk.get(versions[1])["cases"][0]["revision_of"] == b.desk.digest(b.desk.get(versions[0])["cases"][0])
+    assert b.desk.run_portfolio(base / "desk")["status"] == "analyzed"
+
+
+@pytest.mark.parametrize("scenario", ["hit", "miss", "conflict", "wrong_period", "wrong_unit", "stale"])
+def test_automatic_forecast_lifecycle(local, scenario):
+    cfg, base, calls, flags, _ = local
+    now = dt.datetime.now(NOW.tzinfo)
+    deadline = now + dt.timedelta(days=3)
+    flags.update(date=now.date().isoformat(), forecast=dict(
+        entity="Orchid", period="Q3", metric="shipments", unit="racks", operator=">=",
+        threshold=80, deadline=deadline.isoformat(), probability=0.8, domain="one.example",
+        rationale="Scheduled expansion"))
+    assert b.tick(cfg, base, "daily", now) == 0
+    root = base / "desk"
+    assert b.desk.scores(root, now + dt.timedelta(minutes=1))[0]["status"] == "pending"
+    count = len(calls)
+    assert b.tick(cfg, base, "backtest", now + dt.timedelta(days=1)) == 0
+    assert len(calls) == count
+    flags["date"] = (deadline + dt.timedelta(days=1)).date().isoformat()
+    flags["body"] = "Orchid Q3 shipments reached 84 racks. A previous plan called for 78 racks."
+    if scenario == "conflict":
+        flags[cfg["REVIEW_MODEL"]] = 78
+    if scenario == "miss":
+        flags[cfg["MODEL"]] = flags[cfg["REVIEW_MODEL"]] = 78
+        flags["body"] = "Orchid Q3 shipments reached 78 racks."
+    if scenario == "wrong_period":
+        flags["body"] = flags["body"].replace("Q3", "Q2")
+    if scenario == "wrong_unit":
+        flags["body"] = flags["body"].replace("racks", "MW")
+    if scenario == "stale":
+        flags["date"] = now.date().isoformat()
+    later = deadline + dt.timedelta(days=2)
+    assert b.tick(cfg, base, "backtest", later) == 0
+    record, = b.desk.scores(root, later)
+    if scenario in ("hit", "miss"):
+        assert record["status"] == "resolved"
+        assert record["brier"] == pytest.approx(.04 if scenario == "hit" else .64)
+        assert record["baseline_brier"] == .25
+    else:
+        assert record["status"] == "awaiting_evidence" and record["brier"] is None
+    count = len(calls)
+    assert b.tick(cfg, base, "backtest", later) == 0
+    assert len(calls) == count
+
+
+def test_dashboard_api(local):
+    cfg, base, calls, flags, path = local
+    assert b.tick(cfg, base, "daily", NOW) == 0
+    with running(inbox.server(base, 0)) as url:
+        result = json.load(urlopen(url + "/api/dashboard"))
+        assert not result["demo"] and len(result["cases"]) == 1
+        assert result["reviews"][0]["verdict"] == "approve"
+        assert result["reports"][0]["delivery"] == "sent"
+        assert "model-test" not in str(result) and "search-test" not in str(result)
+        assert json.load(urlopen(url + "/api/demo"))["demo"]
+        assert "AI Infrastructure Research" in urlopen(url).read().decode()
+        assert len(json.load(urlopen(url + "/api/dashboard"))["cases"]) == 1
+        next(base.glob("desk/data/research/versions/*/*.json")).write_text("{}")
+        with pytest.raises(b.urllib.error.HTTPError) as error:
+            urlopen(url + "/api/dashboard")
+        assert error.value.code == 503
+
+
+def test_explicit_historical_import(local):
+    from import_history import import_history
+    cfg, base, calls, flags, _ = local
+    now = dt.datetime.now(NOW.tzinfo)
+    deadline = now + dt.timedelta(days=2)
+    flags.update(date=now.date().isoformat(), forecast=dict(entity="Orchid", period="Q3",
+        metric="shipments", unit="racks", operator=">=", threshold=80, deadline=deadline.isoformat(),
+        probability=.8, domain="one.example", rationale="Capacity"))
+    assert b.tick(cfg, base, "daily", now) == 0
+    src = base / "desk"
+    key = b.desk.rows(src, b.desk.PREDICTIONS)[0]["prediction_id"]
+    dest = base.parent / "import destination"
+    mapping = {key: {"domain": "one.example", "period": "Q3"}}
+    assert import_history(src, dest, mapping) == 1
+    assert import_history(src, dest, mapping) == 1
+    flags.update(body="Orchid Q3 shipments reached 84 racks.", date=(deadline + dt.timedelta(days=1)).date().isoformat())
+    later = deadline + dt.timedelta(days=2)
+    assert b.tick(cfg, dest, "backtest", later) == 0
+    assert b.desk.scores(dest/"desk", later)[0]["brier"] == pytest.approx(.04)
+    assert not b.desk.rows(src, b.desk.OUTCOMES)
+    assert not (dest/"desk/data/research/cases").exists()
+    (src / b.desk.PREDICTIONS).write_text("{}")
+    with pytest.raises(ValueError):
+        import_history(src, dest, mapping)
+
+
+def test_numeric_case_crossing_and_blocked_threshold(local):
+    cfg, base, calls, flags, path = local
+    for i, value in enumerate((78, 86, 91)):
+        quote = f"Q2 power reached {value} MW against the target of 80 MW."
+        current = NOW + dt.timedelta(days=i)
+        flags.update(quote=quote, body=quote + " More information about the load test and commissioning.",
+                     date=current.date().isoformat(), measurement=dict(metric="power", period="Q2",
+                     value=value, unit="MW", threshold=80 if i < 2 else 90, operator="ge"))
+        assert b.tick(cfg, base, "daily", current) == int(i == 2)
+    snapshots = sorted(base.glob("desk/data/research/versions/*/*.json"))
+    assert len(snapshots) == 2
+    assert [b.desk.get(p)["results"][0]["analysis"]["verdict"] for p in snapshots] == [
+        "below_threshold", "above_threshold"]
+    assert len(b.desk.dashboard(base)["cases"]) == 2

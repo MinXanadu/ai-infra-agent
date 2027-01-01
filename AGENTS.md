@@ -10,6 +10,6 @@
 
 ## Scheduled research · 自动研究
 
-Read [automation](docs/automation.md) before configuring online research. Never print .env or webhook URLs. Use `python3 -B scripts/briefing.py check` for local configuration checks. The daily, weekly, quarterly, tick, retry and serve commands may incur fees or deliver messages. Review the report's brief.json for coverage gaps and source extracts. Do not promote a model brief into an adjudicated case automatically.
+Read [automation](docs/automation.md) before configuring online research. Never print .env or webhook URLs. Use `python3 -B scripts/briefing.py check` for local configuration checks. The daily, weekly, quarterly, tick, retry and serve commands may incur fees or deliver messages. Review the report's brief.json for coverage gaps and source extracts. Only the reviewed pipeline may register automatic cases in its own workspace. Never merge them into a manual portfolio without approval. See [review and scoring](docs/desk.md).
 
-联网前先阅读自动化手册，禁止展示密钥和推送地址。check 仅检查本地配置。在线简报需核查来源与缺口后再人工登记。
+联网前先阅读自动化手册，禁止展示密钥和推送地址。check 仅检查本地配置。审稿通过后只在独立目录自动登记，禁止未经授权合并到手工研究工作区。
