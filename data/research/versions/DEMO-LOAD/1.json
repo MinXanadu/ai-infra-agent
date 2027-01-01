@@ -1,0 +1,208 @@
+{
+  "generated_at": "2027-01-01T12:57:08.599610+00:00",
+  "cases": [
+    {
+      "version": 1,
+      "as_of": "2026-01-01",
+      "period": "2026Q2",
+      "review_on": "2026-07-15",
+      "scope": "Synthetic Demo A / IT load only / excludes cooling",
+      "evidence": {
+        "site": {
+          "path": "data/demo/site.json",
+          "sha256": "9096406e45e1a46dd12c48283303a894df53433ad68214e9e3b61525dd7fcb60",
+          "published_at": "2026-01-01"
+        }
+      },
+      "case_id": "DEMO-LOAD",
+      "question": "Can planned IT load reach 10 MW?",
+      "hypothesis": "A larger deployment could cross 10 MW.",
+      "alternative": "A staged rollout keeps the load below 10 MW.",
+      "decision": "Request the final rack schedule before reserving power.",
+      "invalidation": "Recalculate if rack power or accepted count changes.",
+      "inputs": {
+        "racks": {
+          "low": 60,
+          "base": 80,
+          "high": 100,
+          "unit": "rack",
+          "kind": "estimated",
+          "rationale": "Synthetic rollout range around 80 planned racks",
+          "evidence": [
+            "site"
+          ],
+          "binding": {
+            "evidence": "site",
+            "pointer": [
+              "planned_racks"
+            ]
+          },
+          "research": {
+            "query": "How many racks passed acceptance?"
+          }
+        },
+        "density": {
+          "low": 120,
+          "base": 120,
+          "high": 120,
+          "unit": "kW/rack",
+          "kind": "reported",
+          "rationale": "Synthetic rated IT load per rack",
+          "evidence": [
+            "site"
+          ],
+          "binding": {
+            "evidence": "site",
+            "pointer": [
+              "rack_kW"
+            ]
+          }
+        }
+      },
+      "nodes": {
+        "load": {
+          "op": "mul",
+          "args": [
+            "racks",
+            "density"
+          ],
+          "unit": "kW"
+        }
+      },
+      "target": {
+        "node": "load",
+        "operator": "ge",
+        "threshold": 10000
+      },
+      "outcome_contract": {
+        "metric": "load",
+        "unit": "kW",
+        "source_route": "Accepted rack schedule"
+      },
+      "scenarios": {
+        "phase_one": {
+          "racks": 60
+        },
+        "expanded": {
+          "racks": 100
+        }
+      }
+    }
+  ],
+  "results": [
+    {
+      "case_id": "DEMO-LOAD",
+      "version": 1,
+      "analysis": {
+        "target": {
+          "low": 7200,
+          "base": 9600,
+          "high": 12000,
+          "unit": "kW",
+          "kind": "estimated"
+        },
+        "verdict": "assumption_sensitive",
+        "operator": "ge",
+        "threshold": 10000,
+        "values": {
+          "racks": {
+            "low": 60,
+            "base": 80,
+            "high": 100,
+            "unit": "rack",
+            "kind": "estimated",
+            "rationale": "Synthetic rollout range around 80 planned racks",
+            "evidence": [
+              "site"
+            ],
+            "binding": {
+              "evidence": "site",
+              "pointer": [
+                "planned_racks"
+              ]
+            },
+            "research": {
+              "query": "How many racks passed acceptance?"
+            }
+          },
+          "density": {
+            "low": 120,
+            "base": 120,
+            "high": 120,
+            "unit": "kW/rack",
+            "kind": "reported",
+            "rationale": "Synthetic rated IT load per rack",
+            "evidence": [
+              "site"
+            ],
+            "binding": {
+              "evidence": "site",
+              "pointer": [
+                "rack_kW"
+              ]
+            }
+          },
+          "load": {
+            "low": 7200,
+            "base": 9600,
+            "high": 12000,
+            "unit": "kW",
+            "kind": "estimated"
+          }
+        },
+        "sensitivity": [
+          {
+            "input": "racks",
+            "unit": "rack",
+            "swing": 4800,
+            "output_low_input": 7200,
+            "output_high_input": 12000,
+            "break_even": 83.33333333333331,
+            "kind": "estimated",
+            "rationale": "Synthetic rollout range around 80 planned racks"
+          }
+        ],
+        "research_queue": [
+          {
+            "query": "How many racks passed acceptance?",
+            "input": "racks",
+            "decision_crossing": 83.33333333333331,
+            "output_swing": 4800,
+            "priority_method": "crossing_then_OAT_swing_not_expected_information_gain"
+          }
+        ],
+        "range_semantics": "envelope_not_probability",
+        "scenarios": {
+          "phase_one": {
+            "low": 7200,
+            "base": 7200,
+            "high": 7200,
+            "unit": "kW",
+            "kind": "estimated"
+          },
+          "expanded": {
+            "low": 12000,
+            "base": 12000,
+            "high": 12000,
+            "unit": "kW",
+            "kind": "estimated"
+          }
+        },
+        "sensitivity_semantics": "one_input_at_a_time_others_at_base; interactions may be missed"
+      },
+      "status": "analyzed",
+      "method": "quantitative",
+      "evidence_date_gaps": [],
+      "question": "Can planned IT load reach 10 MW?",
+      "hypothesis": "A larger deployment could cross 10 MW.",
+      "alternative": "A staged rollout keeps the load below 10 MW.",
+      "decision": "Request the final rack schedule before reserving power.",
+      "scope": "Synthetic Demo A / IT load only / excludes cooling",
+      "period": "2026Q2",
+      "invalidation": "Recalculate if rack power or accepted count changes.",
+      "review_on": "2026-07-15",
+      "target_node": "load",
+      "evidence_assessment": []
+    }
+  ]
+}

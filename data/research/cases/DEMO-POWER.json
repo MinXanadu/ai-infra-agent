@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "as_of": "2026-01-01",
+  "period": "2026Q2",
+  "review_on": "2026-07-15",
+  "scope": "Synthetic Demo A / IT load only / excludes cooling",
+  "evidence": {
+    "site": {
+      "path": "data/demo/site.json",
+      "sha256": "9096406e45e1a46dd12c48283303a894df53433ad68214e9e3b61525dd7fcb60",
+      "published_at": "2026-01-01"
+    }
+  },
+  "case_id": "DEMO-POWER",
+  "method": "mechanism",
+  "question": "Does a reservation establish usable power?",
+  "hypothesis": "A reservation secures a place in the queue.",
+  "alternative": "Grid work could delay energization.",
+  "decision": "Keep usable power unconfirmed.",
+  "invalidation": "A dated signed load test for Demo A.",
+  "outcome_contract": {
+    "metric": "energization",
+    "source_route": "Utility acceptance"
+  },
+  "evidence_assessment": [
+    {
+      "claim": "The site record documents a reservation only.",
+      "status": "conditional",
+      "evidence": [
+        "site"
+      ],
+      "implication": "No verified operational capacity.",
+      "alternative": "Commissioning may have occurred without a posted record.",
+      "falsifier": "Signed acceptance under load.",
+      "next_query": "Obtain the dated utility acceptance and load test for Demo A."
+    }
+  ]
+}

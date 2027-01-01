@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "site": "Demo A",
+  "planned_racks": 80,
+  "rack_kW": 120,
+  "stage": "capacity reserved",
+  "commissioning_record": null
+}

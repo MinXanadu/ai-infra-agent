@@ -1,0 +1,1 @@
+{"watch_id":"DEMO-POWER","status":"open","frequency":"daily","signal":"Synthetic site acceptance","check":"Look for a signed load test","trigger_action":"Review DEMO-POWER before changing capacity"}
